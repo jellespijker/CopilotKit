@@ -12,6 +12,98 @@ const VERSION_OPTIONS: { value: ReferenceVersion; label: string }[] = [
   { value: "v1", label: "v1" },
 ];
 
+/**
+ * Maps v1 page suffixes to their v2 equivalents and vice versa.
+ * Suffix is the path after `/reference/vN/`, e.g. "hooks/useCopilotAction".
+ * When switching versions, if the direct path doesn't exist in the target,
+ * we look up the closest equivalent here, or fall back to the version root.
+ */
+const V1_TO_V2: Record<string, string> = {
+  "hooks/useCopilotAction": "hooks/useFrontendTool",
+  "hooks/useCopilotReadable": "hooks/useAgentContext",
+  "hooks/useCopilotAdditionalInstructions": "hooks/useAgentContext",
+  "hooks/useCopilotChat": "hooks/useAgent",
+  "hooks/useCopilotChatHeadless_c": "hooks/useAgent",
+  "hooks/useCopilotChatSuggestions": "hooks/useConfigureSuggestions",
+  "hooks/useCoAgent": "hooks/useAgent",
+  "hooks/useCoAgentStateRender": "hooks/useRenderToolCall",
+  "hooks/useDefaultTool": "hooks/useFrontendTool",
+  "hooks/useLangGraphInterrupt": "hooks/useHumanInTheLoop",
+  "components/chat/CopilotChat": "components/CopilotChat",
+  "components/chat/CopilotPopup": "components/CopilotPopup",
+  "components/chat/CopilotSidebar": "components/CopilotSidebar",
+  "components/chat": "components/CopilotChat",
+};
+
+// Build the reverse mapping (v2 → v1) from the forward mapping.
+// For many-to-one mappings, the first entry wins.
+const V2_TO_V1: Record<string, string> = {};
+for (const [v1Path, v2Path] of Object.entries(V1_TO_V2)) {
+  if (!(v2Path in V2_TO_V1)) {
+    V2_TO_V1[v2Path] = v1Path;
+  }
+}
+
+function resolveVersionPath(
+  suffix: string,
+  fromVersion: ReferenceVersion,
+  toVersion: ReferenceVersion,
+): string {
+  const map = fromVersion === "v1" ? V1_TO_V2 : V2_TO_V1;
+  // Exact match in the mapping → use the equivalent page
+  if (suffix in map) {
+    return `/reference/${toVersion}/${map[suffix]}`;
+  }
+  // Direct path exists in target (same page name in both versions) → keep it.
+  // Pages that exist in both: hooks/useAgent, hooks/useFrontendTool, hooks/useHumanInTheLoop,
+  // hooks/useRenderToolCall, components/CopilotKit, etc.
+  // We can't check the filesystem from the client, so we maintain a set of
+  // known pages per version and verify against that.
+  // For simplicity, if it's not in the mapping, try the direct path — the
+  // fallback below will catch pages that only exist in one version.
+  const directPath = `/reference/${toVersion}/${suffix}`;
+
+  // Pages that only exist in v1 (no v2 equivalent at all)
+  const v1Only = new Set([
+    "classes/CopilotRuntime",
+    "classes/CopilotTask",
+    "classes/llm-adapters/OpenAIAdapter",
+    "classes/llm-adapters/OpenAIAssistantAdapter",
+    "classes/llm-adapters/AnthropicAdapter",
+    "classes/llm-adapters/LangChainAdapter",
+    "classes/llm-adapters/GoogleGenerativeAIAdapter",
+    "classes/llm-adapters/GroqAdapter",
+    "sdk/python/LangGraph",
+    "sdk/python/LangGraphAgent",
+    "sdk/python/CrewAI",
+    "sdk/python/CrewAIAgent",
+    "sdk/python/RemoteEndpoints",
+    "sdk/js/LangGraph",
+    "components/CopilotTextarea",
+  ]);
+
+  // Pages that only exist in v2 (no v1 equivalent)
+  const v2Only = new Set([
+    "hooks/useAgentContext",
+    "hooks/useSuggestions",
+    "hooks/useConfigureSuggestions",
+    "hooks/useCopilotKit",
+    "hooks/useCopilotChatConfiguration",
+    "components/CopilotChatView",
+    "components/CopilotChatMessageView",
+    "components/CopilotChatAssistantMessage",
+    "components/CopilotChatUserMessage",
+    "components/CopilotChatInput",
+  ]);
+
+  const blockedSet = toVersion === "v2" ? v1Only : v2Only;
+  if (blockedSet.has(suffix)) {
+    return `/reference/${toVersion}`;
+  }
+
+  return directPath;
+}
+
 interface VersionSelectorProps {
   onNavigate?: () => void;
 }
@@ -47,11 +139,16 @@ const VersionSelector = ({ onNavigate }: VersionSelectorProps) => {
     setIsOpen(false);
     if (version === currentVersion) return;
 
-    // Replace the version segment in the current path
-    const newPath = pathname.replace(
-      `/reference/${currentVersion}`,
-      `/reference/${version}`,
-    );
+    // Extract the page suffix after `/reference/vN/`
+    const prefix = `/reference/${currentVersion}/`;
+    const suffix = pathname.startsWith(prefix)
+      ? pathname.slice(prefix.length)
+      : "";
+
+    const newPath = suffix
+      ? resolveVersionPath(suffix, currentVersion, version)
+      : `/reference/${version}`;
+
     onNavigate?.();
     router.push(newPath);
   };

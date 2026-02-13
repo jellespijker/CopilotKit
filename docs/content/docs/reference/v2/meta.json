@@ -2,9 +2,9 @@
   "title": "v2",
   "pages": [
     "index",
-    "---Hooks---",
-    "...hooks",
     "---UI Components---",
-    "...components"
+    "...components",
+    "---Hooks---",
+    "...hooks"
   ]
 }

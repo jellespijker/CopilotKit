@@ -3,6 +3,10 @@ title: "useHumanInTheLoop"
 description: "The useHumanInTheLoop hook enables human approval and interaction workflows."
 ---
 
+<Callout type="warning">
+  `useHumanInTheLoop` is still supported, but we recommend migrating to [`useHumanInTheLoop`](/reference/v2/hooks/useHumanInTheLoop) from the v2 API.
+</Callout>
+
 `useHumanInTheLoop` pauses AI execution to request human input or approval. When the AI calls this
 tool, it stops and waits for the user to respond through your custom UI before continuing. This is
 essential for sensitive operations, confirmations, or collecting information that only the user can provide.

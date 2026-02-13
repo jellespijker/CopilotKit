@@ -10,6 +10,11 @@ description: "The useCopilotReadable hook allows you to provide knowledge to you
   * packages/v1/react-core/src/hooks/use-copilot-readable.ts
   */
 }
+
+<Callout type="warning">
+  `useCopilotReadable` is still supported, but we recommend migrating to [`useAgentContext`](/reference/v2/hooks/useAgentContext) from the v2 API.
+</Callout>
+
 `useCopilotReadable` is a React hook that provides app-state and other information
 to the Copilot. Optionally, the hook can also handle hierarchical state within your
 application, passing these parent-child relationships to the Copilot.

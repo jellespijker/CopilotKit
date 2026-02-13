@@ -2,18 +2,13 @@
   "title": "hooks",
   "pages": [
     "useAgent",
-    "useDefaultTool",
+    "useAgentContext",
     "useFrontendTool",
-    "useRenderToolCall",
     "useHumanInTheLoop",
-    "useCopilotReadable",
-    "useCopilotAdditionalInstructions",
-    "useCopilotChat",
-    "useCopilotChatHeadless_c",
-    "useCopilotChatSuggestions",
-    "useCoAgent",
-    "useCoAgentStateRender",
-    "useLangGraphInterrupt",
-    "useCopilotAction"
+    "useRenderToolCall",
+    "useSuggestions",
+    "useConfigureSuggestions",
+    "useCopilotKit",
+    "useCopilotChatConfiguration"
   ]
 }

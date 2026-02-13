@@ -12,12 +12,14 @@ description: "React hook for accessing AG-UI agent instances"
 ## Signature
 
 ```tsx
-function useAgent(options?: UseAgentOptions): { agent: AbstractAgent }
+import { useAgent } from "@copilotkit/react-core/v2";
+
+function useAgent(options?: UseAgentProps): { agent: AbstractAgent }
 ```
 
 ## Parameters
 
-<PropertyReference name="options" type="UseAgentOptions">
+<PropertyReference name="options" type="UseAgentProps">
   Configuration object for the hook.
 
   <PropertyReference name="agentId" type="string" default='"default"'>
@@ -71,10 +73,6 @@ function useAgent(options?: UseAgentOptions): { agent: AbstractAgent }
       Indicates whether the agent is currently executing.
     </PropertyReference>
 
-    <PropertyReference name="debug" type="boolean">
-      Enables debug logging for agent events and execution.
-    </PropertyReference>
-
     ### Methods
 
     <PropertyReference name="runAgent" type="(options?: RunAgentOptions) => Promise<void>">
@@ -109,36 +107,15 @@ function useAgent(options?: UseAgentOptions): { agent: AbstractAgent }
       Subscribes to agent events. Returns cleanup function.
 
       **Subscriber Events:**
-      - `onCustomEvent?: ({ event: { name: string, value: any } }) => void` - Custom events (e.g., LangGraph interrupts)
+      - `onCustomEvent?: ({ event: { name: string, value: any } }) => void` - Custom events
       - `onRunStartedEvent?: () => void` - Agent execution starts
       - `onRunFinalized?: () => void` - Agent execution completes
       - `onStateChanged?: (state: any) => void` - State changes
       - `onMessagesChanged?: (messages: Message[]) => void` - Messages added/modified
-
-      **Example:**
-      ```tsx
-      const { unsubscribe } = agent.subscribe({
-        onCustomEvent: ({ event }) => {
-          console.log(event.name, event.value);
-        }
-      });
-
-      // Cleanup
-      unsubscribe();
-      ```
     </PropertyReference>
 
     <PropertyReference name="addMessage" type="(message: Message) => void">
       Adds a single message to the conversation and notifies subscribers.
-
-      **Example:**
-      ```tsx
-      agent.addMessage({
-        id: crypto.randomUUID(),
-        role: "user",
-        content: "Hello"
-      });
-      ```
     </PropertyReference>
 
     <PropertyReference name="addMessages" type="(messages: Message[]) => void">
@@ -149,24 +126,12 @@ function useAgent(options?: UseAgentOptions): { agent: AbstractAgent }
       Replaces the entire message history with a new array of messages.
     </PropertyReference>
 
-    <PropertyReference name="connectAgent" type="(options?: RunAgentParameters) => Promise<RunAgentResult>">
-      Connects to a streaming agent endpoint. Similar to `runAgent` but uses the `connect()` method for persistent connections.
-    </PropertyReference>
-
-    <PropertyReference name="detachActiveRun" type="() => Promise<void>">
-      Detaches from the currently active agent run without aborting it. The run continues in the background but stops updating the local agent state.
-    </PropertyReference>
-
     <PropertyReference name="abortRun" type="() => void">
-      Aborts the currently running agent execution. Implementation varies by agent type.
+      Aborts the currently running agent execution.
     </PropertyReference>
 
     <PropertyReference name="clone" type="() => AbstractAgent">
       Creates a deep copy of the agent with cloned messages, state, and configuration.
-    </PropertyReference>
-
-    <PropertyReference name="use" type="(...middlewares: Middleware[]) => this">
-      Adds middleware to the agent's execution pipeline. Middlewares can intercept and transform agent runs.
     </PropertyReference>
 
   </PropertyReference>
@@ -184,7 +149,7 @@ function AgentStatus() {
 
   return (
     <div>
-      <div>Agent: {agent.id}</div>
+      <div>Agent: {agent.agentId}</div>
       <div>Messages: {agent.messages.length}</div>
       <div>Running: {agent.isRunning ? "Yes" : "No"}</div>
     </div>
@@ -192,26 +157,21 @@ function AgentStatus() {
 }
 ```
 
-### Accessing State
+### Accessing and Updating State
 
 ```tsx
-function StateDisplay() {
-  const { agent } = useAgent();
+import { useAgent } from "@copilotkit/react-core/v2";
 
-  return <pre>{JSON.stringify(agent.state, null, 2)}</pre>;
-}
-```
-
-### Updating State
-
-```tsx
 function StateController() {
   const { agent } = useAgent();
 
   return (
-    <button onClick={() => agent.setState({ ...agent.state, count: 1 })}>
-      Increment
-    </button>
+    <div>
+      <pre>{JSON.stringify(agent.state, null, 2)}</pre>
+      <button onClick={() => agent.setState({ ...agent.state, count: 1 })}>
+        Update State
+      </button>
+    </div>
   );
 }
 ```
@@ -221,7 +181,6 @@ function StateController() {
 ```tsx
 import { useEffect } from "react";
 import { useAgent } from "@copilotkit/react-core/v2";
-import type { AgentSubscriber } from "@ag-ui/client";
 
 function EventListener() {
   const { agent } = useAgent();
@@ -242,22 +201,22 @@ function EventListener() {
 ### Multiple Agents
 
 ```tsx
+import { useAgent } from "@copilotkit/react-core/v2";
+
 function MultiAgentView() {
   const { agent: primary } = useAgent({ agentId: "primary" });
   const { agent: support } = useAgent({ agentId: "support" });
 
   return (
     <div>
-      <div>Primary: {primary.messages.length}</div>
-      <div>Support: {support.messages.length}</div>
+      <div>Primary: {primary.messages.length} messages</div>
+      <div>Support: {support.messages.length} messages</div>
     </div>
   );
 }
 ```
 
 ### Optimizing Re-renders
-
-Control when your component re-renders using the `updates` parameter:
 
 ```tsx
 import { useAgent, UseAgentUpdate } from "@copilotkit/react-core/v2";
@@ -269,22 +228,6 @@ function MessageCount() {
   });
 
   return <div>Messages: {agent.messages.length}</div>;
-}
-
-// Manually manage subscriptions (no automatic re-renders)
-function ManualSubscription() {
-  const { agent } = useAgent({ updates: [] });
-
-  useEffect(() => {
-    const { unsubscribe } = agent.subscribe({
-      onMessagesChanged: () => {
-        // Handle changes manually
-      }
-    });
-    return unsubscribe;
-  }, [agent]);
-
-  return <div>Manual mode</div>;
 }
 ```
 

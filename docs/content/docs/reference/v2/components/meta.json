@@ -1,8 +1,13 @@
 {
   "title": "UI Components",
   "pages": [
-    "chat",
-    "CopilotTextarea",
-    "CopilotKit"
+    "CopilotChat",
+    "CopilotPopup",
+    "CopilotSidebar",
+    "CopilotChatView",
+    "CopilotChatMessageView",
+    "CopilotChatAssistantMessage",
+    "CopilotChatUserMessage",
+    "CopilotChatInput"
   ]
 }
